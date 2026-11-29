@@ -1,0 +1,36 @@
+<%
+  require "json"
+  html_pages = sitemap.resources
+    .select { |r| r.ext == ".html" && !r.ignored? && r.data.title }
+    .sort_by(&:url)
+
+  docs = html_pages.map do |res|
+    rendered = res.render(layout: false)
+    plain = rendered
+      .gsub(/<script\b[^>]*>.*?<\/script>/m, " ")
+      .gsub(/<style\b[^>]*>.*?<\/style>/m, " ")
+      .gsub(/<[^>]+>/, " ")
+      .gsub(/&lt;/, "<")
+      .gsub(/&gt;/, ">")
+      .gsub(/&amp;/, "&")
+      .gsub(/&quot;/, '"')
+      .gsub(/&#39;/, "'")
+      .gsub(/\s+/, " ")
+      .strip
+
+    {
+      location: res.url.sub(%r{^/+}, ""),
+      title: res.data.title.to_s,
+      text: plain
+    }
+  end
+
+  payload = {
+    generator: "middleman-sitemap-erb",
+    config: {
+      lang: ["zh", "en"],
+      separator: "[\\s\\-]+"
+    },
+    docs: docs
+  }
+%><%= JSON.pretty_generate(payload) %>

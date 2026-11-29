@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= current_page.url == "/" ? config[:site_title] : "#{current_page.data.title} · #{config[:site_title]}" %></title>
+    <% if current_page.data.description %>
+    <meta name="description" content="<%= ERB::Util.html_escape(current_page.data.description) %>" />
+    <% end %>
+    <%= stylesheet_link_tag "/vendor/katex.min.css" %>
+    <%= stylesheet_link_tag "site" %>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('middleman-benchmark-theme');
+          var attr = document.documentElement.getAttribute('data-theme');
+          if (attr === 'dark' || saved === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <% link_to "/index.html", class: "brand" do %>
+        <span><%= config[:site_title] %></span>
+        <span class="version-pill">v<%= config[:site_version] %> · ERB + Rack</span>
+        <span class="era-pill">Ruby Rails-Style SSG</span>
+      <% end %>
+      <div class="topbar-right">
+        <div class="search-box">
+          <input
+            id="middleman-search-input"
+            class="search-input"
+            type="search"
+            placeholder="离线检索章节 / API 符号…"
+            aria-label="离线全文检索"
+            data-search-index="<%= "#{relative_root_prefix}search_index.json" %>"
+            data-root-prefix="<%= relative_root_prefix %>"
+          />
+          <div id="middleman-search-results" class="search-results" role="listbox"></div>
+        </div>
+        <a href="<%= config[:site_portal] %>" target="_top">对比总站</a>
+        <a href="<%= config[:site_repo] %>" target="_blank" rel="noopener">GitHub</a>
+        <button class="theme-btn" id="middleman-theme-toggle" type="button">切换深浅色</button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="基准测试章节导航">
+        <div class="nav-group-label">基准章节 (data/nav.yml)</div>
+        <ul class="nav-list">
+          <% data.nav.each do |item| %>
+          <li>
+            <%= link_to item.title, item.path, class: "nav-link#{nav_active?(item.url) ? ' active' : ''}" %>
+            <% if item.children %>
+            <div class="nav-subgroup">
+              <% if item.group_title %>
+              <div class="nav-subgroup-label"><%= item.group_title %></div>
+              <% end %>
+              <ul class="nav-sublist">
+                <% item.children.each do |child| %>
+                <li>
+                  <%= link_to child.title, child.path, class: "nav-link#{nav_active?(child.url) ? ' active' : ''}" %>
+                </li>
+                <% end %>
+              </ul>
+            </div>
+            <% end %>
+          </li>
+          <% end %>
+        </ul>
+      </aside>
+
+      <main class="main-content" id="middleman-prose">
+        <div class="meta-banner">
+          <span>Pipeline: <strong><%= File.basename(current_page.source_file) %></strong></span>
+          <span>·</span>
+          <span>Engine: <strong>ERB (Erubi) + Kramdown 2.6.1 + Rouge 4.7.0</strong></span>
+        </div>
+        <%= yield %>
+      </main>
+
+      <aside class="toc-aside" id="middleman-toc-aside">
+        <div class="toc-title">本页目录</div>
+        <ul class="toc-list" id="middleman-toc-list"></ul>
+      </aside>
+    </div>
+
+    <%= javascript_include_tag "/vendor/katex.min.js" %>
+    <%= javascript_include_tag "/vendor/auto-render.min.js" %>
+    <%= javascript_include_tag "/vendor/mermaid.min.js" %>
+    <%= javascript_include_tag "site" %>
+  </body>
+</html>

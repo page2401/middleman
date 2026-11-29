@@ -1,0 +1,69 @@
+---
+title: "01. 专属标注与元数据"
+description: "测试 Middleman 4.6 的 .html.md.erb 多重后缀编译管线、config.rb 自定义 ERB callout 块辅助方法、Kramdown {: .callout} 与 GFM Alerts 退化表现。"
+---
+
+# 01. 专属标注与元数据（`.html.md.erb` 管线 + ERB Block Helper）
+
+不同静态网站生成器对“提示框 / 标注（Callouts / Admonitions）”和页面元数据的语法约定存在显著分歧。本文件命名为 `01-annotations.html.md.erb`，利用 **Middleman (`middleman@4.6.3`)** 标志性的 **Tilt 自右向左多重后缀管线**（先由 `Erubi` 执行 `.erb` 中的 Ruby 辅助方法，再把产出字符串交给 `Kramdown` 编译 `.md`，最后套入 `layout.erb` 输出 `.html`）。
+
+## 1. Frontmatter 元数据与按需模板求值机制
+
+Middleman 同样使用顶部 YAML Frontmatter 注入元数据（通过 `current_page.data.title` 读取），但相比 Jekyll 具备两项关键工程改进：
+
+- **当前页标题字段**：`title: "01. 专属标注与元数据"`
+- **页面摘要字段**：`description: "..."`
+- **派生观察点**：
+  1. **静态资源无需伪造空 `---` 头信息**：在 Jekyll 中连 `.scss` 文件都必须在文件首行写两行空的 `---` 才会触发编译；而 Middleman 的 `source/stylesheets/` 与 `source/javascripts/` 天然归属构建管线；
+  2. **按后缀显式开关模板引擎**：普通文档保存为 `.html.md` 时**完全不经过 ERB 预处理器**（彻底杜绝花括号或 `<%% %>` 误求值），仅当文档需要调用 Ruby 辅助函数时才按需追加 `.erb` 后缀（如本页 `01-annotations.html.md.erb`）。
+
+## 2. 标准提示语义块（Kramdown `{: .callout}` vs `config.rb` ERB 辅助块）
+
+在 Middleman 中，既可以零 ERB 使用 Kramdown 行内属性列表 `{: .callout}`，也可以在 `config.rb` 的 `helpers do ... end` 块内基于 Padrino `capture_html` + `concat_content` 编写仅十余行的原生 Ruby `callout` 块辅助方法：
+
+> **默认信息提示块（Kramdown IAL 属性列表）**：在标准引用块紧邻下一行追加 `{: .callout .callout-info}`，Kramdown 即可在 AST 层向 `<blockquote>` 注入语义类名；静态站点对比平台的每个子模块均独立维护 `main`（源码）与 `page`（构建产物）双分支，互不污染提交历史。
+{: .callout .callout-info}
+
+> **性能优化建议（Kramdown `{: .callout-tip}` 零模板开销）**：对于纯文本与行内格式提示框，Kramdown `{: .callout-tip}` 无需开启 `.erb` 后缀即可在纯 `.html.md` 文件中使用。
+{: .callout .callout-tip}
+
+<% callout "warning", "版本边界注意（config.rb ERB callout 块辅助方法）" do %>
+注意区分各派系关键字与模板边界——VitePress 使用 `::: warning`，Starlight 使用 `:::caution[标题]`；而在 Middleman `.html.md.erb` 中通过 `<%% callout "warning", "标题" do %>...<%% end %>` 捕获多行 Markdown 块并附加 `markdown="1"`，即可在内部自由嵌套列表、`行内代码` 与多段落文本（在源码代码块中展示字面量 ERB 标签须成对写作 `<%% ... %>`，单写未闭合的开标签会被 `Erubi` 多行正则向后吞噬下一个 `%>`！）。
+<% end %>
+
+<% callout "danger", "不可逆分支覆盖警告" do %>
+自动化流水线在向 `page` 分支推送 `build/` 构建产物时会启用 `force_orphan: true` 并注入 `.nojekyll`，切勿在 `page` 分支直接手工修改代码！
+<% end %>
+
+## 3. 可折叠详情容器（Kramdown `markdown="1"` 块级开关）
+
+与同采用 `kramdown@2.6.1` 的 Jekyll 一致，原生 HTML `<details>` 标签默认不解析内部块级 Markdown，显式声明 `markdown="1"` 属性即可完美渲染内部的 Rouge 高亮代码块与数学公式（构建输出 HTML 时自动剥离 `markdown="1"` 属性）：
+
+<details markdown="1">
+<summary>点击展开查看 Middleman ERB Block Helper 与 Kramdown IAL 折叠容器源码</summary>
+
+```erb
+> Kramdown 行内属性列表（纯 .html.md 可用）
+{: .callout .callout-tip}
+
+<%% callout "warning", "Middleman ERB 辅助块标题" do %>
+在 `config.rb` 的 `helpers` 中通过 `capture_html(&block)` 捕获多行 **Markdown** 正文。
+<%% end %>
+```
+
+除了代码块，折叠容器内同样支持列表、表格与数学公式 $f(x) = x^2 + 1$。
+
+</details>
+
+## 4. GitHub 风格引用警报（GFM Alerts）跨框架直通测试
+
+以下三段**保持母版原文一字不改**！由于底层解析器同样是停更于 2019 年的 `kramdown-parser-gfm@1.1.0`（早于 2023 年 GitHub Alerts 规范），在未额外编写正则后处理钩子时，Middleman 亦将其**退化为普通 `<blockquote>` 引用块并原样露出 `[!NOTE]` / `[!CAUTION]` 标记字符串**：
+
+> [!NOTE]
+> 这是一段标准的 GitHub Flavored Markdown `[!NOTE]` 警报文本，用于检验各生成器对母版语法的零改造直通能力。
+
+> [!IMPORTANT]
+> 跨平台迁移 Markdown 文档时，是否原生兼容 `> [!IMPORTANT]` 与 `> [!WARNING]` 直接决定了母版文档的派生改造成本。
+
+> [!CAUTION]
+> 若目标生成器未内置 GFM Alert 解析器（如 VuePress v1、Starlight / SveltePress / Vocs 默认配置、MkDocs Material 未开扩展、Docsify v4 旧插件），上方标记会退化为普通引用块并原样露出 `[!CAUTION]` 字符串。

@@ -1,0 +1,22 @@
+source "https://rubygems.org"
+
+gem "middleman", "4.6.3"
+gem "middleman-syntax", "3.6.2"
+gem "kramdown", "2.6.1"
+gem "kramdown-parser-gfm", "1.1.0"
+gem "rouge", "4.7.0"
+gem "erubi", "1.13.1"
+gem "tilt", "2.9.0"
+gem "padrino-helpers", "0.16.2"
+gem "rack", "3.2.9"
+gem "sassc", "2.4.0"
+gem "activesupport", "8.1.4.1"
+
+# Ruby 3.2–3.4 gemified stdlib dependencies required by Middleman / Padrino / ActiveSupport
+gem "ostruct", "0.6.3"
+gem "csv", "3.3.7"
+gem "bigdecimal", "4.1.3"
+gem "mutex_m", "0.3.0"
+gem "base64", "0.3.0"
+gem "logger", "1.7.0"
+gem "webrick", "1.9.2"
