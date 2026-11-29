@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Middleman 基准实测站</title>
+    <meta name="description" content="Ruby Rails/Sinatra 风格经典静态网站生成器 Middleman (v4.6.3 · ERB + Rack + Kramdown + Rouge) 基准实测子站。" />
+    <link href="vendor/katex.min.css" rel="stylesheet" />
+    <link href="stylesheets/site.css" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('middleman-benchmark-theme');
+          var attr = document.documentElement.getAttribute('data-theme');
+          if (attr === 'dark' || saved === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+<a href="./" class="brand">        <span>Middleman 基准实测站</span>
+        <span class="version-pill">v4.6.3 · ERB + Rack</span>
+        <span class="era-pill">Ruby Rails-Style SSG</span>
+</a>      <div class="topbar-right">
+        <div class="search-box">
+          <input
+            id="middleman-search-input"
+            class="search-input"
+            type="search"
+            placeholder="离线检索章节 / API 符号…"
+            aria-label="离线全文检索"
+            data-search-index="./search_index.json"
+            data-root-prefix="./"
+          />
+          <div id="middleman-search-results" class="search-results" role="listbox"></div>
+        </div>
+        <a href="https://page.2401.xyz/" target="_top">对比总站</a>
+        <a href="https://github.com/page2401/middleman" target="_blank" rel="noopener">GitHub</a>
+        <button class="theme-btn" id="middleman-theme-toggle" type="button">切换深浅色</button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="基准测试章节导航">
+        <div class="nav-group-label">基准章节 (data/nav.yml)</div>
+        <ul class="nav-list">
+          <li>
+            <a href="./" class="nav-link active">00. 概览与版本档案</a>
+          </li>
+          <li>
+            <a href="01-annotations/" class="nav-link">01. 专属标注与元数据</a>
+          </li>
+          <li>
+            <a href="02-diagrams/" class="nav-link">02. 流程图与时序图</a>
+          </li>
+          <li>
+            <a href="03-math/" class="nav-link">03. 数学公式排版</a>
+          </li>
+          <li>
+            <a href="04-directory/" class="nav-link">04. 目录结构与路由取舍</a>
+            <div class="nav-subgroup">
+              <div class="nav-subgroup-label">嵌套子目录 (nested)</div>
+              <ul class="nav-sublist">
+                <li>
+                  <a href="04-directory/nested/01-order-and-url/" class="nav-link">嵌套子页 A：排序前缀与 URL 纯净度权衡</a>
+                </li>
+                <li>
+                  <a href="04-directory/nested/02-sidebar-sync/" class="nav-link">嵌套子页 B：多级子目录与侧边栏同步机制</a>
+                </li>
+              </ul>
+            </div>
+          </li>
+          <li>
+            <a href="05-code-blocks/" class="nav-link">05. 高阶代码块与语法高亮</a>
+          </li>
+        </ul>
+      </aside>
+
+      <main class="main-content" id="middleman-prose">
+        <div class="meta-banner">
+          <span>Pipeline: <strong>index.html.md</strong></span>
+          <span>·</span>
+          <span>Engine: <strong>ERB (Erubi) + Kramdown 2.6.1 + Rouge 4.7.0</strong></span>
+        </div>
+        <h1 id="middleman-463--ruby--erb--rack-基准实测子站">Middleman (<code>4.6.3</code> · Ruby + ERB + Rack) 基准实测子站</h1>
+
+<p>本子模块由主仓 <code>page2401.github.io/docs/</code> 标准 GFM 母版<strong>最小化派生适配</strong>而来，实测诞生于 2009 年的 Ruby 前端工程化先驱 <strong>Middleman (<code>middleman@4.6.3</code>)</strong> 在 <strong>Ruby 3.2 + Bundler</strong>、<strong>Tilt 多重后缀编译管线（<code>.html.md.erb</code> vs <code>.html.md</code>）</strong>、<strong>Padrino / ERB 原生辅助方法（<code>config.rb</code> <code>helpers</code>）</strong> 以及 <code>activate :relative_assets</code> 免 <code>baseurl</code> 相对路径架构下的真实表现，与 <strong>Jekyll（Liquid 沙盒）</strong> 及 <strong>Bridgetown（Serbea 组件）</strong> 共同构成完整的 Ruby 静态生成器演进三部曲。</p>
+
+<div class="hero-grid">
+  <div class="hero-card">
+    <h3><a href="./01-annotations/">01. 专属标注与元数据 →</a></h3>
+    <p>双轨实测 <code>.html.md.erb</code> 多重后缀管线下 <code>config.rb</code> 自定义 ERB <code>callout</code> 块辅助方法与 Kramdown <code>{: .callout}</code> 属性列表。</p>
+  </div>
+  <div class="hero-card">
+    <h3><a href="./02-diagrams/">02. 流程图与时序图 →</a></h3>
+    <p>剖析 <code>middleman-syntax</code> 覆写 Kramdown 代码块导致未知语言退化为 <code>plaintext</code> 的陷阱，通过 <code>after_configuration</code> 无损直通三段 Mermaid 图表。</p>
+  </div>
+  <div class="hero-card">
+    <h3><a href="./03-math/">03. 数学公式排版 →</a></h3>
+    <p>启用 Kramdown 内置 <code>math_engine: :mathjax</code> AST 保护多行 <code>$$...$$</code> 公式，配合同源离线 <code>katex@0.19.1</code> 渲染并验证 <code>\$</code> 转义边界。</p>
+  </div>
+  <div class="hero-card">
+    <h3><a href="./04-directory/">04. 目录结构与路由取舍 →</a></h3>
+    <p>对比 Middleman <code>source/</code> + <code>data/nav.yml</code> + <code>relative_assets</code> 自适应任意子路径与 Jekyll 根级扫描 + 硬编码 <code>baseurl</code> 的工程代差。</p>
+  </div>
+  <div class="hero-card">
+    <h3><a href="./05-code-blocks/">05. 高阶代码块与语法高亮 →</a></h3>
+    <p>实测 <code>middleman-syntax@3.6.2</code> 的 <code>code("ts")</code> 辅助方法、<code>config.rb</code> 组合 Rouge <code>HTMLLineHighlighter</code> 行高亮与交互式代码组。</p>
+  </div>
+</div>
+
+<h2 id="精确锁定版本档案gemfile--本地静态资源">精确锁定版本档案（<code>Gemfile</code> + 本地静态资源）</h2>
+
+<p>实测发现：<strong><code>middleman@4.6.3</code> 完整继承了 Rails / Padrino 黄金时代的全栈基因</strong>——底层引入 <code>activesupport@8.1.4.1</code>、<code>rack@3.2.9</code>、<code>padrino-helpers@0.16.2</code> 与 <code>tilt@2.9.0</code>；同时仍硬依赖 <code>sassc@2.4.0</code>（在 Linux Ruby 3.2 下首次安装需从源码编译 C++ <code>libsass</code> 原生扩展），且 <code>middleman-syntax@3.6.2</code> 与 Jekyll 4 一样将 <code>rouge</code> 上限锁在 <code>&lt; 5.0</code>（解析为 <code>4.7.0</code>）。针对 Ruby 3.2–3.4 标准库外迁（Stdlib Gemification），<code>Gemfile</code> 显式锁定 <code>ostruct</code>、<code>csv</code>、<code>bigdecimal</code>、<code>mutex_m</code>、<code>base64</code> 与 <code>logger</code>。全站零外部 CDN 请求：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">依赖包 / 资源名称</th>
+      <th style="text-align: left">精确锁定版本</th>
+      <th style="text-align: left">在本子站中的职责与实测边界</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"><code>middleman</code> (<code>middleman-core</code> / <code>cli</code>)</td>
+      <td style="text-align: left"><code>4.6.3</code></td>
+      <td style="text-align: left">Ruby 可编程静态站点框架（开启 <code>directory_indexes</code>、<code>relative_links</code> 与 <code>relative_assets</code>）</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>middleman-syntax</code></td>
+      <td style="text-align: left"><code>3.6.2</code></td>
+      <td style="text-align: left">官方代码高亮扩展，提供 ERB <code>code("lang")</code> 辅助块并接管 Kramdown 围栏代码块</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>kramdown</code> / <code>kramdown-parser-gfm</code></td>
+      <td style="text-align: left"><code>2.6.1</code> / <code>1.1.0</code></td>
+      <td style="text-align: left">纯 Ruby Markdown 解析器，提供 <code>{: .class}</code> 属性列表、<code>markdown="1"</code> 与 <code>math_engine</code></td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>rouge</code></td>
+      <td style="text-align: left"><code>4.7.0</code></td>
+      <td style="text-align: left">纯 Ruby 语法高亮引擎（受 <code>middleman-syntax &lt; 5</code> 约束锁定在 v4 最新版 <code>4.7.0</code>）</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>erubi</code> / <code>tilt</code></td>
+      <td style="text-align: left"><code>1.13.1</code> / <code>2.9.0</code></td>
+      <td style="text-align: left">驱动 <code>.html.md.erb</code> 自右向左链式模板管线（先跑 Ruby ERB，再交由 Kramdown 转 HTML）</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>padrino-helpers</code> / <code>rack</code></td>
+      <td style="text-align: left"><code>0.16.2</code> / <code>3.2.9</code></td>
+      <td style="text-align: left">提供 Rails 风格 <code>link_to</code>、<code>stylesheet_link_tag</code>、<code>capture_html</code> 与 Rack 开发中间件</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>sassc</code> / <code>activesupport</code></td>
+      <td style="text-align: left"><code>2.4.0</code> / <code>8.1.4.1</code></td>
+      <td style="text-align: left">Middleman 核心传递依赖（<code>sassc</code> 绑定 C++ LibSass 原生扩展）</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>ostruct</code> / <code>csv</code> / <code>bigdecimal</code> / <code>mutex_m</code> / <code>base64</code> / <code>logger</code></td>
+      <td style="text-align: left"><code>0.6.3</code> / <code>3.3.7</code> / <code>4.1.3</code> / <code>0.3.0</code> / <code>0.3.0</code> / <code>1.7.0</code></td>
+      <td style="text-align: left">适配 Ruby 3.2+ 标准库拆分的显式锁定依赖</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>katex</code> / <code>mermaid</code> (<code>source/vendor/</code>)</td>
+      <td style="text-align: left"><code>0.19.1</code> / <code>12.3.0</code></td>
+      <td style="text-align: left">同源离线托管公式脚本、<code>woff2</code> 字体、图表引擎及 <code>sitemap.resources</code> 生成的 <code>search_index.json</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="ruby-三代静态生成器架构对照jekyll--middleman--bridgetown">Ruby 三代静态生成器架构对照（Jekyll ↔ Middleman ↔ Bridgetown）</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">维度</th>
+      <th style="text-align: left">Jekyll (<code>4.4.1</code>)</th>
+      <th style="text-align: left">Middleman (<code>4.6.3</code> · 本站)</th>
+      <th style="text-align: left">Bridgetown (<code>2.x</code>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"><strong>创立年份与设计哲学</strong></td>
+      <td style="text-align: left">2008 · 博客与 GitHub Pages 零代码约定</td>
+      <td style="text-align: left">2009 · Rails Asset Pipeline / Sinatra 可编程前端工坊</td>
+      <td style="text-align: left">2020 · 脱离遗留包袱的现代全栈 Ruby 组件框架</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>核心配置与扩展方式</strong></td>
+      <td style="text-align: left">静态声明式 <code>_config.yml</code></td>
+      <td style="text-align: left">图灵完备 Ruby DSL <code>config.rb</code>（直接定义 <code>helpers</code> 与生命周期钩子）</td>
+      <td style="text-align: left"><code>config/initializers.rb</code> Ruby 初始化器</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>默认模板语言与边界</strong></td>
+      <td style="text-align: left">Shopify <strong>Liquid</strong>（禁任意 Ruby 调用，遇花括号须 <code>raw</code>）</td>
+      <td style="text-align: left">标准 <strong>ERB (<code>Erubi</code>)</strong> + Tilt 多重后缀（仅 <code>.erb</code> 文件解析 <code>&lt;% %&gt;</code>，<code>.html.md</code> 零模板冲突！）</td>
+      <td style="text-align: left"><strong>Serbea</strong>（Liquid 超集 <code>{%= %}</code>）+ ERB + Ruby 组件</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>子路径部署方案</strong></td>
+      <td style="text-align: left">必须硬编码 <code>baseurl: "/jekyll"</code> + <code>relative_url</code> 过滤器</td>
+      <td style="text-align: left"><code>activate :relative_assets</code> + <code>set :relative_links, true</code> 自动按页面深度计算 <code>../</code>，同一产物通吃 <code>/</code> 与 <code>/middleman/</code></td>
+      <td style="text-align: left"><code>base_path</code> 配置 + Roda 路由</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>离线搜索索引生成</strong></td>
+      <td style="text-align: left">需手写带空 Frontmatter 的 Liquid JSON 模板</td>
+      <td style="text-align: left"><code>source/search_index.json.erb</code> 直接遍历 <code>sitemap.resources</code> 用原生 <code>JSON.pretty_generate</code> 序列化</td>
+      <td style="text-align: left">自定义 Builder 插件或资源端点</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="六大标准基准章节对照">六大标准基准章节对照</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">章节源码路径</th>
+      <th style="text-align: left">测试维度</th>
+      <th style="text-align: left">相对母版 <code>docs/*.md</code> 的核心派生改造点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"><a href="./01-annotations/"><code>source/01-annotations.html.md.erb</code></a></td>
+      <td style="text-align: left">专属标注与元数据</td>
+      <td style="text-align: left">采用 <code>.html.md.erb</code> 双阶段后缀，第 2 节并列展示 <code>config.rb</code> <code>callout</code> ERB 块与 Kramdown <code>{: .callout}</code>；第 4 节原样保留验证 <code>&gt; [!NOTE]</code> 退化</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><a href="./02-diagrams/"><code>source/02-diagrams.html.md</code></a></td>
+      <td style="text-align: left">流程图与时序图</td>
+      <td style="text-align: left">纯 <code>.html.md</code> 跳过 ERB 阶段，配合 <code>config.rb</code> 拦截修复 <code>middleman-syntax</code> 吞没 <code>mermaid</code> 类名问题，正文三段图表零改动</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><a href="./03-math/"><code>source/03-math.html.md</code></a></td>
+      <td style="text-align: left">数学公式排版</td>
+      <td style="text-align: left">4 组 <code>$$...$$</code> 多行公式零反斜杠改动直出 <code>\[...\]</code>；第 5 节字面量价格转义为 <code>\\$29/月</code> 与 <code>\\$99/月</code></td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><a href="./04-directory/"><code>source/04-directory/</code></a></td>
+      <td style="text-align: left">目录结构与路由取舍</td>
+      <td style="text-align: left"><code>source/</code> 物理隔离仓库根文件、<code>data/nav.yml</code> 数据驱动导航树与 <code>activate :directory_indexes</code> 干净路由</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><a href="./05-code-blocks/"><code>source/05-code-blocks.html.md.erb</code></a></td>
+      <td style="text-align: left">高阶代码块与语法高亮</td>
+      <td style="text-align: left">实测 <code>middleman-syntax</code> ERB <code>code("ts")</code>、<code>config.rb</code> 封装 Rouge <code>HTMLLineHighlighter</code> 行高亮与多语言交互切换组</td>
+    </tr>
+  </tbody>
+</table>
+
+      </main>
+
+      <aside class="toc-aside" id="middleman-toc-aside">
+        <div class="toc-title">本页目录</div>
+        <ul class="toc-list" id="middleman-toc-list"></ul>
+      </aside>
+    </div>
+
+    <script src="vendor/katex.min.js"></script>
+    <script src="vendor/auto-render.min.js"></script>
+    <script src="vendor/mermaid.min.js"></script>
+    <script src="javascripts/site.js"></script>
+  </body>
+</html>

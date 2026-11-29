@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>嵌套子页 A：排序前缀与 URL 纯净度权衡 · Middleman 基准实测站</title>
+    <meta name="description" content="实测 Middleman activate :directory_indexes 对 04-directory/nested/01-order-and-url.html.md 的干净路由转换与三层相对资源路径。" />
+    <link href="../../../vendor/katex.min.css" rel="stylesheet" />
+    <link href="../../../stylesheets/site.css" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('middleman-benchmark-theme');
+          var attr = document.documentElement.getAttribute('data-theme');
+          if (attr === 'dark' || saved === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+<a href="../../../" class="brand">        <span>Middleman 基准实测站</span>
+        <span class="version-pill">v4.6.3 · ERB + Rack</span>
+        <span class="era-pill">Ruby Rails-Style SSG</span>
+</a>      <div class="topbar-right">
+        <div class="search-box">
+          <input
+            id="middleman-search-input"
+            class="search-input"
+            type="search"
+            placeholder="离线检索章节 / API 符号…"
+            aria-label="离线全文检索"
+            data-search-index="../../../search_index.json"
+            data-root-prefix="../../../"
+          />
+          <div id="middleman-search-results" class="search-results" role="listbox"></div>
+        </div>
+        <a href="https://page.2401.xyz/" target="_top">对比总站</a>
+        <a href="https://github.com/page2401/middleman" target="_blank" rel="noopener">GitHub</a>
+        <button class="theme-btn" id="middleman-theme-toggle" type="button">切换深浅色</button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="基准测试章节导航">
+        <div class="nav-group-label">基准章节 (data/nav.yml)</div>
+        <ul class="nav-list">
+          <li>
+            <a href="../../../" class="nav-link">00. 概览与版本档案</a>
+          </li>
+          <li>
+            <a href="../../../01-annotations/" class="nav-link">01. 专属标注与元数据</a>
+          </li>
+          <li>
+            <a href="../../../02-diagrams/" class="nav-link">02. 流程图与时序图</a>
+          </li>
+          <li>
+            <a href="../../../03-math/" class="nav-link">03. 数学公式排版</a>
+          </li>
+          <li>
+            <a href="../../" class="nav-link">04. 目录结构与路由取舍</a>
+            <div class="nav-subgroup">
+              <div class="nav-subgroup-label">嵌套子目录 (nested)</div>
+              <ul class="nav-sublist">
+                <li>
+                  <a href="./" class="nav-link active">嵌套子页 A：排序前缀与 URL 纯净度权衡</a>
+                </li>
+                <li>
+                  <a href="../02-sidebar-sync/" class="nav-link">嵌套子页 B：多级子目录与侧边栏同步机制</a>
+                </li>
+              </ul>
+            </div>
+          </li>
+          <li>
+            <a href="../../../05-code-blocks/" class="nav-link">05. 高阶代码块与语法高亮</a>
+          </li>
+        </ul>
+      </aside>
+
+      <main class="main-content" id="middleman-prose">
+        <div class="meta-banner">
+          <span>Pipeline: <strong>01-order-and-url.html.md</strong></span>
+          <span>·</span>
+          <span>Engine: <strong>ERB (Erubi) + Kramdown 2.6.1 + Rouge 4.7.0</strong></span>
+        </div>
+        <h1 id="嵌套子页-a排序前缀与-url-纯净度权衡">嵌套子页 A：排序前缀与 URL 纯净度权衡</h1>
+
+<p>在 Middleman 中开启 <code>activate :directory_indexes</code> 后，<code>source/04-directory/nested/01-order-and-url.html.md</code> 会自右向左剥离 <code>.md</code> 并由 Directory Indexes 扩展重写为 <code>build/04-directory/nested/01-order-and-url/index.html</code>（对应访问路由 <code>/middleman/04-directory/nested/01-order-and-url/</code>）。同时观察本页 HTML 源码可见：<code>activate :relative_assets</code> 自动将样式与脚本路径计算为三层回溯 <code>../../../stylesheets/site.css</code>！</p>
+
+<ul>
+  <li><a href="../../">返回上级：《04. 目录结构与路由取舍》</a></li>
+  <li><a href="../02-sidebar-sync/">下一篇：《嵌套子页 B：多级子目录与侧边栏同步机制》</a></li>
+</ul>
+
+      </main>
+
+      <aside class="toc-aside" id="middleman-toc-aside">
+        <div class="toc-title">本页目录</div>
+        <ul class="toc-list" id="middleman-toc-list"></ul>
+      </aside>
+    </div>
+
+    <script src="../../../vendor/katex.min.js"></script>
+    <script src="../../../vendor/auto-render.min.js"></script>
+    <script src="../../../vendor/mermaid.min.js"></script>
+    <script src="../../../javascripts/site.js"></script>
+  </body>
+</html>

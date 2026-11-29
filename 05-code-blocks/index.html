@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>05. 高阶代码块与语法高亮 · Middleman 基准实测站</title>
+    <meta name="description" content="实测 Middleman 4.6 + middleman-syntax 3.6.2 + Rouge 4.7.0 的 ERB code 辅助块、config.rb 自定义 HTMLLineHighlighter 行高亮、diff 着色与交互式代码组。" />
+    <link href="../vendor/katex.min.css" rel="stylesheet" />
+    <link href="../stylesheets/site.css" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('middleman-benchmark-theme');
+          var attr = document.documentElement.getAttribute('data-theme');
+          if (attr === 'dark' || saved === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+<a href="../" class="brand">        <span>Middleman 基准实测站</span>
+        <span class="version-pill">v4.6.3 · ERB + Rack</span>
+        <span class="era-pill">Ruby Rails-Style SSG</span>
+</a>      <div class="topbar-right">
+        <div class="search-box">
+          <input
+            id="middleman-search-input"
+            class="search-input"
+            type="search"
+            placeholder="离线检索章节 / API 符号…"
+            aria-label="离线全文检索"
+            data-search-index="../search_index.json"
+            data-root-prefix="../"
+          />
+          <div id="middleman-search-results" class="search-results" role="listbox"></div>
+        </div>
+        <a href="https://page.2401.xyz/" target="_top">对比总站</a>
+        <a href="https://github.com/page2401/middleman" target="_blank" rel="noopener">GitHub</a>
+        <button class="theme-btn" id="middleman-theme-toggle" type="button">切换深浅色</button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="基准测试章节导航">
+        <div class="nav-group-label">基准章节 (data/nav.yml)</div>
+        <ul class="nav-list">
+          <li>
+            <a href="../" class="nav-link">00. 概览与版本档案</a>
+          </li>
+          <li>
+            <a href="../01-annotations/" class="nav-link">01. 专属标注与元数据</a>
+          </li>
+          <li>
+            <a href="../02-diagrams/" class="nav-link">02. 流程图与时序图</a>
+          </li>
+          <li>
+            <a href="../03-math/" class="nav-link">03. 数学公式排版</a>
+          </li>
+          <li>
+            <a href="../04-directory/" class="nav-link">04. 目录结构与路由取舍</a>
+            <div class="nav-subgroup">
+              <div class="nav-subgroup-label">嵌套子目录 (nested)</div>
+              <ul class="nav-sublist">
+                <li>
+                  <a href="../04-directory/nested/01-order-and-url/" class="nav-link">嵌套子页 A：排序前缀与 URL 纯净度权衡</a>
+                </li>
+                <li>
+                  <a href="../04-directory/nested/02-sidebar-sync/" class="nav-link">嵌套子页 B：多级子目录与侧边栏同步机制</a>
+                </li>
+              </ul>
+            </div>
+          </li>
+          <li>
+            <a href="./" class="nav-link active">05. 高阶代码块与语法高亮</a>
+          </li>
+        </ul>
+      </aside>
+
+      <main class="main-content" id="middleman-prose">
+        <div class="meta-banner">
+          <span>Pipeline: <strong>05-code-blocks.html.md.erb</strong></span>
+          <span>·</span>
+          <span>Engine: <strong>ERB (Erubi) + Kramdown 2.6.1 + Rouge 4.7.0</strong></span>
+        </div>
+        <h1 id="05-高阶代码块与语法高亮middleman-syntax--rouge-470">05. 高阶代码块与语法高亮（<code>middleman-syntax</code> + Rouge <code>4.7.0</code>）</h1>
+
+<p>技术文档中超过 40% 的篇幅由代码块构成，但标准 CommonMark / GitHub Flavored Markdown <strong>仅定义了围栏语言标识（<code>```ts</code>）</strong>，并未定义文件名标题栏、指定行高亮、带语法着色的行级 Diff 以及多语言 Tab 代码组。本页命名为 <code>05-code-blocks.html.md.erb</code>，实测 <strong>Middleman (<code>middleman@4.6.3</code> + <code>middleman-syntax@3.6.2</code> + <code>rouge@4.7.0</code>)</strong> 在 <code>.html.md.erb</code> 管线下的代码排版与全文检索符号（如 <code>resolveRoute</code>、<code>strictZeroCdn</code>、<code>nojekyll</code>、<code>katex</code>、<code>mermaid</code>、数学公式与代码块）召回表现。</p>
+
+<h2 id="1-代码块文件名标题栏与基础语法高亮middleman-codets-vs-围栏块">1. 代码块文件名标题栏与基础语法高亮（Middleman <code>code("ts")</code> vs 围栏块）</h2>
+
+<p>激活 <code>activate :syntax, line_numbers: false</code> 后，Middleman 提供两套底层均由纯 Ruby <strong>Rouge (<code>4.7.0</code>)</strong> 驱动的高亮写法：</p>
+
+<ol>
+  <li><strong>官方 ERB 块辅助方法 <code>&lt;% code("ts", line_numbers: true) do %&gt;...&lt;% end %&gt;</code></strong>：<code>middleman-syntax</code> 的招牌语法，允许在全局关闭行号时对单个代码块按需开启 <code>Rouge::Formatters::HTMLTable</code> 双列行号表格，配合上方 Kramdown <code>{: .code-filename}</code> 呈现路由解析函数 <code>resolveRoute</code> / <code>formatDocRoute</code> 的完整标题栏：</li>
+</ol>
+
+<p class="code-filename"><code>scripts/resolve-route.ts</code></p>
+
+<div class="highlight"><pre class="highlight typescript"><code><table class="rouge-table"><tbody><tr><td class="rouge-gutter gl"><pre class="lineno">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+</pre></td><td class="rouge-code"><pre><span class="k">export</span> <span class="kr">interface</span> <span class="nx">RouteContext</span> <span class="p">{</span>
+  <span class="nl">basePath</span><span class="p">:</span> <span class="kr">string</span>
+  <span class="nx">slug</span><span class="p">:</span> <span class="kr">string</span>
+  <span class="nx">cleanUrls</span><span class="p">:</span> <span class="nx">boolean</span>
+<span class="p">}</span>
+
+<span class="k">export</span> <span class="kd">function</span> <span class="nf">resolveRoute</span><span class="p">(</span><span class="nx">ctx</span><span class="p">:</span> <span class="nx">RouteContext</span><span class="p">):</span> <span class="kr">string</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="nx">prefix</span> <span class="o">=</span> <span class="nx">ctx</span><span class="p">.</span><span class="nx">basePath</span><span class="p">.</span><span class="nf">endsWith</span><span class="p">(</span><span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">)</span> <span class="p">?</span> <span class="nx">ctx</span><span class="p">.</span><span class="nx">basePath</span> <span class="p">:</span> <span class="s2">`</span><span class="p">${</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">basePath</span><span class="p">}</span><span class="s2">/`</span>
+  <span class="kd">const</span> <span class="nx">normalized</span> <span class="o">=</span> <span class="nx">ctx</span><span class="p">.</span><span class="nx">slug</span><span class="p">.</span><span class="nf">replace</span><span class="p">(</span><span class="sr">/^</span><span class="se">\/</span><span class="sr">+|</span><span class="se">\/</span><span class="sr">+$/g</span><span class="p">,</span> <span class="dl">''</span><span class="p">)</span>
+  <span class="k">if </span><span class="p">(</span><span class="o">!</span><span class="nx">normalized</span> <span class="o">||</span> <span class="nx">normalized</span> <span class="o">===</span> <span class="dl">'</span><span class="s1">index</span><span class="dl">'</span><span class="p">)</span> <span class="k">return</span> <span class="nx">prefix</span>
+  <span class="k">return</span> <span class="nx">ctx</span><span class="p">.</span><span class="nx">cleanUrls</span> <span class="p">?</span> <span class="s2">`</span><span class="p">${</span><span class="nx">prefix</span><span class="p">}${</span><span class="nx">normalized</span><span class="p">}</span><span class="s2">/`</span> <span class="p">:</span> <span class="s2">`</span><span class="p">${</span><span class="nx">prefix</span><span class="p">}${</span><span class="nx">normalized</span><span class="p">}</span><span class="s2">.html`</span>
+<span class="p">}</span>
+</pre></td></tr></tbody></table></code></pre></div>
+<ol>
+  <li><strong>标准 GFM 三反引号围栏（<code>```ts</code>）</strong>：无需 ERB 标记，在纯 <code>.html.md</code> 中即可直接触发 Rouge 静态词法着色输出 <code>&lt;pre class="highlight typescript"&gt;&lt;code&gt;...&lt;/code&gt;&lt;/pre&gt;</code>：</li>
+</ol>
+
+<div class="highlight"><pre class="highlight typescript"><code><span class="k">export</span> <span class="kd">function</span> <span class="nf">isCleanDirectoryRoute</span><span class="p">(</span><span class="nx">route</span><span class="p">:</span> <span class="kr">string</span><span class="p">):</span> <span class="nx">boolean</span> <span class="p">{</span>
+  <span class="k">return</span> <span class="nx">route</span><span class="p">.</span><span class="nf">endsWith</span><span class="p">(</span><span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">)</span> <span class="o">&amp;&amp;</span> <span class="o">!</span><span class="nx">route</span><span class="p">.</span><span class="nf">endsWith</span><span class="p">(</span><span class="dl">'</span><span class="s1">/index.html</span><span class="dl">'</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="2-关键行聚焦与高亮configrb-直调-rougeformattershtmllinehighlighter">2. 关键行聚焦与高亮（<code>config.rb</code> 直调 <code>Rouge::Formatters::HTMLLineHighlighter</code>）</h2>
+
+<p>实测对比发现：<strong>Jekyll 4 的 <code>highlight</code> 标签内置了 <code>mark_lines</code> 参数，而 <code>middleman-syntax@3.6.2</code> 的 <code>Formatters::HTML</code> 仅封装了 <code>line_numbers</code> 与 <code>line_numbers_div</code>（未暴露行高亮参数）</strong>。然而这恰恰体现了 Middleman <code>config.rb</code> 纯 Ruby 可编程架构的优势——无需等待第三方插件发版，仅需在 <code>config.rb</code> 的 <code>helpers</code> 中用 10 行 Ruby 直接串联 <code>Rouge::Formatters::HTMLLineHighlighter.new(formatter, [3, 7, 8, 9])</code>，即可原生输出 <code>&lt;span class="hll"&gt;</code> 聚焦第 <code>3</code> 行与第 <code>7–9</code> 行（含 <code>strictZeroCdn</code>、<code>katex</code> 数学公式与 <code>mermaid</code> 配置项）：</p>
+
+<p class="code-filename"><code>bench.config.json</code></p>
+
+<div class="highlight"><pre class="highlight json"><code><table class="rouge-table"><tbody><tr><td class="rouge-gutter gl"><pre class="lineno">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+</pre></td><td class="rouge-code"><pre><span class="p">{</span>
+<span class="w">  </span><span class="nl">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ssg-benchmark"</span><span class="p">,</span>
+<span class="hll"><span class="w">  </span><span class="nl">"routeStyle"</span><span class="p">:</span><span class="w"> </span><span class="s2">"clean"</span><span class="p">,</span>
+</span><span class="w">  </span><span class="nl">"strictZeroCdn"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nl">"markdown"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nl">"mathEngine"</span><span class="p">:</span><span class="w"> </span><span class="s2">"katex"</span><span class="p">,</span>
+<span class="hll"><span class="w">    </span><span class="nl">"diagramEngine"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mermaid"</span><span class="p">,</span>
+</span><span class="hll"><span class="w">    </span><span class="nl">"lineHighlight"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span class="hll"><span class="w">    </span><span class="nl">"codeTransformers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"diff"</span><span class="p">,</span><span class="w"> </span><span class="s2">"focus"</span><span class="p">]</span>
+</span><span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+</pre></td></tr></tbody></table></code></pre></div>
+<h2 id="3-代码增删对比着色rouge-diff-词法分析器">3. 代码增删对比着色（Rouge <code>diff</code> 词法分析器）</h2>
+
+<p>Rouge 内置 <code>Rouge::Lexers::Diff</code> 处理标准 <code>```diff</code> 围栏块，将删除行包裹为 <code>&lt;span class="gd"&gt;</code>、新增行包裹为 <code>&lt;span class="gi"&gt;</code>（兼容 GitHub 原版写法，但不保留底层 TypeScript 语法高亮）：</p>
+
+<div class="highlight"><pre class="highlight diff"><code> export function mountSubsite(baseDir: string, subPath: string): string | null {
+<span class="gd">-  const cleanRel = decodeURIComponent(subPath).replace(/\.\./g, '')
+-  return `${baseDir}/${cleanRel}`
+</span><span class="gi">+  const resolvedBase = path.resolve(baseDir)
++  const target = path.resolve(resolvedBase, decodeURIComponent(subPath).replace(/^\/+/, ''))
++  return target.startsWith(`${resolvedBase}${path.sep}`) ? target : null
+</span> }
+</code></pre></div>
+<h2 id="4-多语言运行时命令组erb-codebash--轻量-tab-切换组">4. 多语言运行时命令组（ERB <code>code("bash")</code> + 轻量 Tab 切换组）</h2>
+
+<p>利用 <code>.html.md.erb</code> 可直接在 HTML 结构中嵌入 <code>&lt;% code("bash") do %&gt;</code> 辅助块的特性，我们可以零外部依赖组合构建期 Rouge 着色与客户端横向 Tab 切换组（注意静态产物发布至 GitHub Pages 时均附带 <code>.nojekyll</code> 标记文件）：</p>
+
+<div class="code-tabs">
+  <div class="code-tab-bar" role="tablist">
+    <button class="code-tab-btn active" type="button" role="tab">Ruby (Gemfile · Middleman)</button>
+    <button class="code-tab-btn" type="button" role="tab">Node.js (package.json)</button>
+    <button class="code-tab-btn" type="button" role="tab">Deno 2 (deno.json)</button>
+    <button class="code-tab-btn" type="button" role="tab">Python (requirements.txt)</button>
+  </div>
+  <div class="code-tab-panel active" role="tabpanel">
+<div class="highlight"><pre class="highlight shell"><code>bundle <span class="nb">install</span> <span class="o">&amp;&amp;</span> bundle <span class="nb">exec </span>middleman build <span class="o">&amp;&amp;</span> <span class="nb">touch </span>build/.nojekyll
+</code></pre></div>  </div>
+  <div class="code-tab-panel" role="tabpanel">
+<div class="highlight"><pre class="highlight shell"><code>npm ci <span class="o">&amp;&amp;</span> npm run build
+</code></pre></div>  </div>
+  <div class="code-tab-panel" role="tabpanel">
+<div class="highlight"><pre class="highlight shell"><code>deno task build
+</code></pre></div>  </div>
+  <div class="code-tab-panel" role="tabpanel">
+<div class="highlight"><pre class="highlight shell"><code>pip <span class="nb">install</span> <span class="nt">-r</span> requirements.txt <span class="o">&amp;&amp;</span> sphinx-build <span class="nt">-b</span> dirhtml <span class="nb">.</span> _build/dirhtml
+</code></pre></div>  </div>
+</div>
+
+<h2 id="5-五大底层高亮与交互沙盒引擎能力对照小结">5. 五大底层高亮与交互沙盒引擎能力对照小结</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">高亮 / 沙盒引擎代表</th>
+      <th style="text-align: left">典型采用框架</th>
+      <th style="text-align: left">构建期零运行时 JS</th>
+      <th style="text-align: left">原生行号 / 行高亮</th>
+      <th style="text-align: left">保留词法着色的 Diff / 特色能力</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"><strong>Shiki / Expressive Code / Twoslash</strong></td>
+      <td style="text-align: left">VitePress、Starlight、Fumadocs、Nextra、Rspress、<strong>Vocs</strong>、<strong>SveltePress</strong>、Jupyter Book v2</td>
+      <td style="text-align: left">✅ 纯静态内联样式</td>
+      <td style="text-align: left">✅ <code>{1,3-5}</code> / <code>[!code hl]</code> / <code>[svp! hl]</code></td>
+      <td style="text-align: left">✅ <code>// [!code ++]</code>；Vocs 内置 <code>@vocs/twoslash-rust</code> 静态类型悬浮推导</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>交互式组件沙盒 (Live Code)</strong></td>
+      <td style="text-align: left"><strong>dumi</strong> (React/Umi)、<strong>SveltePress</strong> (<code>svelte live</code>)</td>
+      <td style="text-align: left">⚡ 按需水合交互岛</td>
+      <td style="text-align: left">✅ 内置源码展开面板</td>
+      <td style="text-align: left">⚡ dumi 默认将 <code>tsx</code> 编译为实时组件（纯静态展示反而须加 <code>\| pure</code>）；SveltePress 直接运行 <code>$state</code></td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>Prism.js</strong></td>
+      <td style="text-align: left">Docusaurus、VuePress、Eleventy (plugin)、Gatsby</td>
+      <td style="text-align: left">✅ 静态 Token 类名</td>
+      <td style="text-align: left">✅ <code>{1,3-5}</code> / 魔法注释</td>
+      <td style="text-align: left">⚠️ 需配 diff-highlight 插件</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>Pygments / Rouge / Skylighting</strong></td>
+      <td style="text-align: left">MkDocs Material、Zensical、Sphinx、Pelican、Jekyll、<strong>Middleman</strong>、Quarto</td>
+      <td style="text-align: left">✅ 编译期静态直出</td>
+      <td style="text-align: left">✅ <code>hl_lines</code> / <code>HTMLHighlightLines</code></td>
+      <td style="text-align: left">⚠️ 仅标准 <code>diff</code> 块红绿；Middleman 可在 <code>config.rb</code> 直接编排 Rouge Formatter</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>Chroma / Giallo / Syntect / hljs</strong></td>
+      <td style="text-align: left">Hugo (Chroma)、Zola (Giallo)、<strong>Shiroa</strong> (Typst <code>syntect</code> + <code>zebraw</code>)、<strong>Antora</strong> / mdBook (hljs)</td>
+      <td style="text-align: left">✅ (mdBook/Antora 为 hljs)</td>
+      <td style="text-align: left">✅ <code>zebraw</code> <code>hl: (3, 7)</code> / Antora <code>&lt;1&gt;</code> 气泡</td>
+      <td style="text-align: left">✅ Shiroa <code>@preview/zebraw</code> 纯 Typst 保留词法着色 Diff；Antora 原生 <code>&lt;1&gt;</code> 行尾气泡注解</td>
+    </tr>
+  </tbody>
+</table>
+
+      </main>
+
+      <aside class="toc-aside" id="middleman-toc-aside">
+        <div class="toc-title">本页目录</div>
+        <ul class="toc-list" id="middleman-toc-list"></ul>
+      </aside>
+    </div>
+
+    <script src="../vendor/katex.min.js"></script>
+    <script src="../vendor/auto-render.min.js"></script>
+    <script src="../vendor/mermaid.min.js"></script>
+    <script src="../javascripts/site.js"></script>
+  </body>
+</html>

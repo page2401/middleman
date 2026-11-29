@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>01. 专属标注与元数据 · Middleman 基准实测站</title>
+    <meta name="description" content="测试 Middleman 4.6 的 .html.md.erb 多重后缀编译管线、config.rb 自定义 ERB callout 块辅助方法、Kramdown {: .callout} 与 GFM Alerts 退化表现。" />
+    <link href="../vendor/katex.min.css" rel="stylesheet" />
+    <link href="../stylesheets/site.css" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('middleman-benchmark-theme');
+          var attr = document.documentElement.getAttribute('data-theme');
+          if (attr === 'dark' || saved === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+<a href="../" class="brand">        <span>Middleman 基准实测站</span>
+        <span class="version-pill">v4.6.3 · ERB + Rack</span>
+        <span class="era-pill">Ruby Rails-Style SSG</span>
+</a>      <div class="topbar-right">
+        <div class="search-box">
+          <input
+            id="middleman-search-input"
+            class="search-input"
+            type="search"
+            placeholder="离线检索章节 / API 符号…"
+            aria-label="离线全文检索"
+            data-search-index="../search_index.json"
+            data-root-prefix="../"
+          />
+          <div id="middleman-search-results" class="search-results" role="listbox"></div>
+        </div>
+        <a href="https://page.2401.xyz/" target="_top">对比总站</a>
+        <a href="https://github.com/page2401/middleman" target="_blank" rel="noopener">GitHub</a>
+        <button class="theme-btn" id="middleman-theme-toggle" type="button">切换深浅色</button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="基准测试章节导航">
+        <div class="nav-group-label">基准章节 (data/nav.yml)</div>
+        <ul class="nav-list">
+          <li>
+            <a href="../" class="nav-link">00. 概览与版本档案</a>
+          </li>
+          <li>
+            <a href="./" class="nav-link active">01. 专属标注与元数据</a>
+          </li>
+          <li>
+            <a href="../02-diagrams/" class="nav-link">02. 流程图与时序图</a>
+          </li>
+          <li>
+            <a href="../03-math/" class="nav-link">03. 数学公式排版</a>
+          </li>
+          <li>
+            <a href="../04-directory/" class="nav-link">04. 目录结构与路由取舍</a>
+            <div class="nav-subgroup">
+              <div class="nav-subgroup-label">嵌套子目录 (nested)</div>
+              <ul class="nav-sublist">
+                <li>
+                  <a href="../04-directory/nested/01-order-and-url/" class="nav-link">嵌套子页 A：排序前缀与 URL 纯净度权衡</a>
+                </li>
+                <li>
+                  <a href="../04-directory/nested/02-sidebar-sync/" class="nav-link">嵌套子页 B：多级子目录与侧边栏同步机制</a>
+                </li>
+              </ul>
+            </div>
+          </li>
+          <li>
+            <a href="../05-code-blocks/" class="nav-link">05. 高阶代码块与语法高亮</a>
+          </li>
+        </ul>
+      </aside>
+
+      <main class="main-content" id="middleman-prose">
+        <div class="meta-banner">
+          <span>Pipeline: <strong>01-annotations.html.md.erb</strong></span>
+          <span>·</span>
+          <span>Engine: <strong>ERB (Erubi) + Kramdown 2.6.1 + Rouge 4.7.0</strong></span>
+        </div>
+        <h1 id="01-专属标注与元数据htmlmderb-管线--erb-block-helper">01. 专属标注与元数据（<code>.html.md.erb</code> 管线 + ERB Block Helper）</h1>
+
+<p>不同静态网站生成器对“提示框 / 标注（Callouts / Admonitions）”和页面元数据的语法约定存在显著分歧。本文件命名为 <code>01-annotations.html.md.erb</code>，利用 <strong>Middleman (<code>middleman@4.6.3</code>)</strong> 标志性的 <strong>Tilt 自右向左多重后缀管线</strong>（先由 <code>Erubi</code> 执行 <code>.erb</code> 中的 Ruby 辅助方法，再把产出字符串交给 <code>Kramdown</code> 编译 <code>.md</code>，最后套入 <code>layout.erb</code> 输出 <code>.html</code>）。</p>
+
+<h2 id="1-frontmatter-元数据与按需模板求值机制">1. Frontmatter 元数据与按需模板求值机制</h2>
+
+<p>Middleman 同样使用顶部 YAML Frontmatter 注入元数据（通过 <code>current_page.data.title</code> 读取），但相比 Jekyll 具备两项关键工程改进：</p>
+
+<ul>
+  <li><strong>当前页标题字段</strong>：<code>title: "01. 专属标注与元数据"</code></li>
+  <li><strong>页面摘要字段</strong>：<code>description: "..."</code></li>
+  <li><strong>派生观察点</strong>：
+    <ol>
+      <li><strong>静态资源无需伪造空 <code>---</code> 头信息</strong>：在 Jekyll 中连 <code>.scss</code> 文件都必须在文件首行写两行空的 <code>---</code> 才会触发编译；而 Middleman 的 <code>source/stylesheets/</code> 与 <code>source/javascripts/</code> 天然归属构建管线；</li>
+      <li><strong>按后缀显式开关模板引擎</strong>：普通文档保存为 <code>.html.md</code> 时<strong>完全不经过 ERB 预处理器</strong>（彻底杜绝花括号或 <code>&lt;% %&gt;</code> 误求值），仅当文档需要调用 Ruby 辅助函数时才按需追加 <code>.erb</code> 后缀（如本页 <code>01-annotations.html.md.erb</code>）。</li>
+    </ol>
+  </li>
+</ul>
+
+<h2 id="2-标准提示语义块kramdown--callout-vs-configrb-erb-辅助块">2. 标准提示语义块（Kramdown <code>{: .callout}</code> vs <code>config.rb</code> ERB 辅助块）</h2>
+
+<p>在 Middleman 中，既可以零 ERB 使用 Kramdown 行内属性列表 <code>{: .callout}</code>，也可以在 <code>config.rb</code> 的 <code>helpers do ... end</code> 块内基于 Padrino <code>capture_html</code> + <code>concat_content</code> 编写仅十余行的原生 Ruby <code>callout</code> 块辅助方法：</p>
+
+<blockquote class="callout callout-info">
+  <p><strong>默认信息提示块（Kramdown IAL 属性列表）</strong>：在标准引用块紧邻下一行追加 <code>{: .callout .callout-info}</code>，Kramdown 即可在 AST 层向 <code>&lt;blockquote&gt;</code> 注入语义类名；静态站点对比平台的每个子模块均独立维护 <code>main</code>（源码）与 <code>page</code>（构建产物）双分支，互不污染提交历史。</p>
+</blockquote>
+
+<blockquote class="callout callout-tip">
+  <p><strong>性能优化建议（Kramdown <code>{: .callout-tip}</code> 零模板开销）</strong>：对于纯文本与行内格式提示框，Kramdown <code>{: .callout-tip}</code> 无需开启 <code>.erb</code> 后缀即可在纯 <code>.html.md</code> 文件中使用。</p>
+</blockquote>
+
+<div class="callout callout-warning">
+  <div class="callout-title">版本边界注意（config.rb ERB callout 块辅助方法）</div>
+
+  <p>注意区分各派系关键字与模板边界——VitePress 使用 <code>::: warning</code>，Starlight 使用 <code>:::caution[标题]</code>；而在 Middleman <code>.html.md.erb</code> 中通过 <code>&lt;% callout "warning", "标题" do %&gt;...&lt;% end %&gt;</code> 捕获多行 Markdown 块并附加 <code>markdown="1"</code>，即可在内部自由嵌套列表、<code>行内代码</code> 与多段落文本（在源码代码块中展示字面量 ERB 标签须成对写作 <code>&lt;% ... %&gt;</code>，单写未闭合的开标签会被 <code>Erubi</code> 多行正则向后吞噬下一个 <code>%&gt;</code>！）。</p>
+
+</div>
+
+<div class="callout callout-danger">
+  <div class="callout-title">不可逆分支覆盖警告</div>
+
+  <p>自动化流水线在向 <code>page</code> 分支推送 <code>build/</code> 构建产物时会启用 <code>force_orphan: true</code> 并注入 <code>.nojekyll</code>，切勿在 <code>page</code> 分支直接手工修改代码！</p>
+
+</div>
+
+<h2 id="3-可折叠详情容器kramdown-markdown1-块级开关">3. 可折叠详情容器（Kramdown <code>markdown="1"</code> 块级开关）</h2>
+
+<p>与同采用 <code>kramdown@2.6.1</code> 的 Jekyll 一致，原生 HTML <code>&lt;details&gt;</code> 标签默认不解析内部块级 Markdown，显式声明 <code>markdown="1"</code> 属性即可完美渲染内部的 Rouge 高亮代码块与数学公式（构建输出 HTML 时自动剥离 <code>markdown="1"</code> 属性）：</p>
+
+<details>
+  <summary>点击展开查看 Middleman ERB Block Helper 与 Kramdown IAL 折叠容器源码</summary>
+
+<div class="highlight"><pre class="highlight erb"><code>&gt; Kramdown 行内属性列表（纯 .html.md 可用）
+{: .callout .callout-tip}
+
+<span class="cp">&lt;%</span> <span class="n">callout</span> <span class="s2">"warning"</span><span class="p">,</span> <span class="s2">"Middleman ERB 辅助块标题"</span> <span class="k">do</span> <span class="cp">%&gt;</span>
+在 `config.rb` 的 `helpers` 中通过 `capture_html(<span class="err">&amp;</span>block)` 捕获多行 **Markdown** 正文。
+<span class="cp">&lt;%</span> <span class="k">end</span> <span class="cp">%&gt;</span>
+</code></pre></div>
+  <p>除了代码块，折叠容器内同样支持列表、表格与数学公式 $f(x) = x^2 + 1$。</p>
+
+</details>
+
+<h2 id="4-github-风格引用警报gfm-alerts跨框架直通测试">4. GitHub 风格引用警报（GFM Alerts）跨框架直通测试</h2>
+
+<p>以下三段<strong>保持母版原文一字不改</strong>！由于底层解析器同样是停更于 2019 年的 <code>kramdown-parser-gfm@1.1.0</code>（早于 2023 年 GitHub Alerts 规范），在未额外编写正则后处理钩子时，Middleman 亦将其<strong>退化为普通 <code>&lt;blockquote&gt;</code> 引用块并原样露出 <code>[!NOTE]</code> / <code>[!CAUTION]</code> 标记字符串</strong>：</p>
+
+<blockquote>
+  <p>[!NOTE]
+这是一段标准的 GitHub Flavored Markdown <code>[!NOTE]</code> 警报文本，用于检验各生成器对母版语法的零改造直通能力。</p>
+</blockquote>
+
+<blockquote>
+  <p>[!IMPORTANT]
+跨平台迁移 Markdown 文档时，是否原生兼容 <code>&gt; [!IMPORTANT]</code> 与 <code>&gt; [!WARNING]</code> 直接决定了母版文档的派生改造成本。</p>
+</blockquote>
+
+<blockquote>
+  <p>[!CAUTION]
+若目标生成器未内置 GFM Alert 解析器（如 VuePress v1、Starlight / SveltePress / Vocs 默认配置、MkDocs Material 未开扩展、Docsify v4 旧插件），上方标记会退化为普通引用块并原样露出 <code>[!CAUTION]</code> 字符串。</p>
+</blockquote>
+
+      </main>
+
+      <aside class="toc-aside" id="middleman-toc-aside">
+        <div class="toc-title">本页目录</div>
+        <ul class="toc-list" id="middleman-toc-list"></ul>
+      </aside>
+    </div>
+
+    <script src="../vendor/katex.min.js"></script>
+    <script src="../vendor/auto-render.min.js"></script>
+    <script src="../vendor/mermaid.min.js"></script>
+    <script src="../javascripts/site.js"></script>
+  </body>
+</html>
